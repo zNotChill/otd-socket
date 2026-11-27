@@ -1,0 +1,6 @@
+{
+  "name": "setTickRate",
+  "fields": {
+    "tickRate": "integer"
+  }
+}

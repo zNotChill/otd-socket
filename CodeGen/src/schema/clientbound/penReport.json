@@ -1,0 +1,10 @@
+{
+  "name": "penReport",
+  "fields": {
+    "x": "number",
+    "y": "number",
+    "pressure": "number",
+    "inRange": "boolean",
+    "timestamp": "long"
+  }
+}
