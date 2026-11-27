@@ -38,8 +38,20 @@ trap 'rm -rf "$STAGE"' EXIT
 echo "==> Generating protocol"
 cd "$SCRIPT_DIR/CodeGen/src"
 bun run gen.ts
-cd "$PROJECT_DIR"
+cd "$SCRIPT_DIR"
 
+echo "==> Bundling TypeScript API"
+cd "sdks/typescript"
+mkdir -p dist
+
+find src -name '*.ts' -exec sh -c '
+    file="$1"
+    output="dist/${file#src/}"
+    mkdir -p "$(dirname "$output")"
+    bun build "$file" --target browser --outdir "$(dirname "$output")"
+' _ {} \;
+
+cd "$PROJECT_DIR"
 pwd
 echo "==> Publishing $NAME"
 dotnet publish "$CSPROJ" -c Release -o "$STAGE" --nologo -v q

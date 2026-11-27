@@ -94,6 +94,7 @@ sealed class Client
 
     public async Task RunAsync(CancellationToken ct)
     {
+        Log.Write("OTDSocket", $"RunAsync started. Socket state: {_socket.State}");
         var sendTask = SendLoop(ct);
         var buffer = new byte[1024];
 

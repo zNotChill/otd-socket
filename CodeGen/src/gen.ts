@@ -7,10 +7,12 @@ import {
 } from "./Language";
 import { CSGen } from "./languages/CSGen";
 import { KotlinGen } from "./languages/KotlinGen";
+import { TSGen } from "./languages/TSGen";
 
 const languages: LanguageGenerator[] = [
     new KotlinGen(),
     new CSGen(),
+    new TSGen(),
 ];
 
 const categories = [

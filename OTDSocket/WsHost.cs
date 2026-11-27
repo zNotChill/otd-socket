@@ -39,6 +39,8 @@ public class WsHost
 
     public static void Broadcast<T>(T dto) where T : ClientBoundMessage
     {
+        // Log.Debug("OTDSocket", $"Broadcast: {typeof(T).Name}, clients: {Clients.Count}");
+
         if (Clients.IsEmpty) return;
 
         var bytes = JsonSerializer.SerializeToUtf8Bytes<ClientBoundMessage>(
@@ -92,11 +94,21 @@ public class WsHost
                 try
                 {
                     var wsCtx = await ctx.AcceptWebSocketAsync(subProtocol: null);
+                    Log.Write("OTDSocket", "WebSocket accepted");
+
                     var client = new Client(wsCtx.WebSocket);
+                    Log.Write("OTDSocket", "Client created");
+
                     Clients[id] = client;
+                    Log.Write("OTDSocket", $"Client registered: {Clients.Count}");
+
                     await client.RunAsync(ct);
+                    Log.Write("OTDSocket", "Client disconnected");
                 }
-                catch {  }
+                catch(Exception e)
+                {
+                    Log.Write("OTDSocket", $"Client connection failed: {e}", LogLevel.Error);
+                }
                 finally { Clients.TryRemove(id, out _); }
             }, ct);
         }
