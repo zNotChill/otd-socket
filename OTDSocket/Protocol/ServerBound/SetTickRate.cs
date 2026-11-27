@@ -2,6 +2,7 @@
 // All protocol related things such as event schemas,
 // server/client interfaces, and dispatchers are all
 // generated and should not be edited.
+
 namespace OTDSocket.Protocol.ServerBound;
 public sealed record SetTickRate(
     int TickRate

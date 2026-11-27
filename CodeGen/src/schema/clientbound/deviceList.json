@@ -1,0 +1,8 @@
+{
+  "name": "deviceList",
+  "fields": {
+    "devices": {
+      "array": "device"
+    }
+  }
+}

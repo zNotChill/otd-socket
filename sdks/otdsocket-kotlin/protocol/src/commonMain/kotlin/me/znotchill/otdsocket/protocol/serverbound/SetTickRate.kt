@@ -5,8 +5,9 @@
 package me.znotchill.otdsocket.protocol.serverbound
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerialName
+
 @Serializable
 @SerialName("setTickRate")
 data class SetTickRate(
-   val tickRate: Int
+    val tickRate: Int
 ) : ServerBoundMessage

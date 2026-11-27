@@ -1,0 +1,6 @@
+{
+    "name": "device",
+    "fields": {
+        "name": "string"
+    }
+}

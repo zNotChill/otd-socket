@@ -3,7 +3,6 @@ using System.Diagnostics;
 using System.Net;
 using System.Text.Json;
 using OpenTabletDriver.Plugin;
-using OTDSocket.Protocol;
 using OTDSocket.Protocol.ClientBound;
 
 namespace OTDSocket;

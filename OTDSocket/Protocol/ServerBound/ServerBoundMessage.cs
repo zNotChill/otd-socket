@@ -6,4 +6,5 @@ using System.Text.Json.Serialization;
 namespace OTDSocket.Protocol.ServerBound;
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
 [JsonDerivedType(typeof(SetTickRate), "setTickRate")]
+[JsonDerivedType(typeof(GetDevices), "getDevices")]
 public abstract record ServerBoundMessage;

@@ -2,14 +2,17 @@
 // All protocol related things such as event schemas,
 // server/client interfaces, and dispatchers are all
 // generated and should not be edited.
-package me.znotchill.otdsocket.protocol
+package me.znotchill.otdsocket.protocol.clientbound
 import me.znotchill.otdsocket.protocol.clientbound.PenReport
+import me.znotchill.otdsocket.protocol.clientbound.DeviceList
 import me.znotchill.otdsocket.protocol.clientbound.ClientBoundMessage
 class ClientBoundEvents {
     var penReport: ((PenReport) -> Unit)? = null
+    var deviceList: ((DeviceList) -> Unit)? = null
     fun dispatch(message: ClientBoundMessage) {
         when (message) {
             is PenReport -> penReport?.invoke(message)
+            is DeviceList -> deviceList?.invoke(message)
         }
     }
 }

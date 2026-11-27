@@ -13,18 +13,17 @@ export interface LanguageGenerator {
     outputDir: string
     commentChar: string
 
-    directionImport(direction: MessageDirection): string;
-    directionFolder(direction: MessageDirection): string;
-    schema(schema: MessageSchema): string;
+    categoryImport(category: SchemaCategory): string | null;
+    categoryFolder(category: SchemaCategory): string;
+    schema(schema: MessageSchema, imports: MessageSchema[]): string;
 
-    events(direction: MessageDirection, schemas: MessageSchema[]): [string, string]
-    dispatch(direction: MessageDirection, schemas: MessageSchema[]): string
+    events(category: SchemaCategory, schemas: MessageSchema[]): [string, string]
+    dispatch(category: SchemaCategory, schemas: MessageSchema[]): string
+    messages(category: SchemaCategory, schemas: MessageSchema[]): string
 
-    messages(direction: MessageDirection, schemas: MessageSchema[]): string
-
-    write(schema: MessageSchema, directory: string): void
-    writeEvents(direction: MessageDirection, schemas: MessageSchema[], directory: string): void
-    writeMessages(direction: MessageDirection, schemas: MessageSchema[], directory: string): void
+    write(schema: MessageSchema, directory: string, imports: MessageSchema[]): void
+    writeEvents(category: SchemaCategory, schemas: MessageSchema[], directory: string): void
+    writeMessages(category: SchemaCategory, schemas: MessageSchema[], directory: string): void
 
     mapType(type: string): string
 }
@@ -34,11 +33,18 @@ export function toPascalCase(value: string): string {
         .replace(/(^|[-_\s])(\w)/g, (_, _sep, char) => char.toUpperCase());
 }
 
-export function dirToPascalCase(value: MessageDirection): string {
+export function catToPascalCase(value: SchemaCategory): string {
+    if (value == SchemaCategory.COMMON) return "Common"
     return `${toPascalCase(value.toString().replace("bound", ""))}Bound`
 }
 
 export enum MessageDirection {
+    CLIENTBOUND = "clientbound",
+    SERVERBOUND = "serverbound"
+}
+
+export enum SchemaCategory {
+    COMMON = "common",
     CLIENTBOUND = "clientbound",
     SERVERBOUND = "serverbound"
 }
@@ -49,8 +55,38 @@ export function opposite(direction: MessageDirection): MessageDirection {
         : MessageDirection.CLIENTBOUND;
 }
 
+export type SchemaType =
+    | string
+    | { array: SchemaType }
+    | { map: SchemaType };
+
 export interface MessageSchema {
-    direction: MessageDirection
     name: string;
-    fields: Record<string, string>;
+    category: SchemaCategory;
+    fields: Record<string, SchemaType>;
+}
+
+function resolveType(type: SchemaType, schemas: Map<string, MessageSchema>): string {
+    if (typeof type === "string") {
+        switch (type) {
+            case "string": return "string";
+            case "number": return "number";
+            case "integer": return "integer";
+            case "boolean": return "boolean";
+            default: {
+                if (!schemas.has(type))
+                    throw new Error(`Unknown schema: ${type}`);
+
+                return type;
+            }
+        }
+    }
+
+    if ("array" in type)
+        return `List<${resolveType(type.array, schemas)}>`;
+
+    if ("map" in type)
+        return `Map<String, ${resolveType(type.map, schemas)}>`;
+
+    throw new Error("Unknown schema type");
 }

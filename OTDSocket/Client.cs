@@ -2,9 +2,11 @@ using System.Diagnostics;
 using System.Net.WebSockets;
 using System.Text.Json;
 using System.Threading.Channels;
-using OTDSocket.Protocol;
+using OpenTabletDriver.Plugin;
 using OTDSocket.Protocol.ClientBound;
+using OTDSocket.Protocol.Common;
 using OTDSocket.Protocol.ServerBound;
+using GetDevices = OTDSocket.Protocol.ServerBound.GetDevices;
 
 namespace OTDSocket;
 
@@ -28,6 +30,8 @@ sealed class Client
         _socket = socket;
 
         ServerBound.SetTickRate += SetTickRate;
+
+        ServerBound.GetDevices += GetDevices;
     }
     
     public ServerBoundEvents ServerBound { get; } = new();
@@ -70,6 +74,17 @@ sealed class Client
             _tickRate = command.TickRate;
             _lastSent = 0;
         }
+    }
+    private void GetDevices(GetDevices command)
+    {
+        Log.Write("OTDSocket", "GetDevices");
+
+        Send(new DeviceList(
+            [
+                new Device("Demo Tablet"),
+                new Device("IT WORKS!!")
+            ]
+        ));
     }
 
     private void HandleMessage(ServerBoundMessage message)

@@ -2,11 +2,11 @@
 // All protocol related things such as event schemas,
 // server/client interfaces, and dispatchers are all
 // generated and should not be edited.
-using OTDSocket.Protocol.ServerBound;
-namespace OTDSocket.Protocol;
+namespace OTDSocket.Protocol.ServerBound;
 public sealed class ServerBoundEvents
 {
     public event Action<SetTickRate> SetTickRate;
+    public event Action<GetDevices> GetDevices;
 
     public void Dispatch(ServerBoundMessage message)
     {
@@ -14,6 +14,9 @@ public sealed class ServerBoundEvents
         {
             case SetTickRate value:
                 SetTickRate?.Invoke(value);
+                break;
+            case GetDevices value:
+                GetDevices?.Invoke(value);
                 break;
         }
     }

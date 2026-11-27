@@ -2,14 +2,17 @@
 // All protocol related things such as event schemas,
 // server/client interfaces, and dispatchers are all
 // generated and should not be edited.
-package me.znotchill.otdsocket.protocol
+package me.znotchill.otdsocket.protocol.serverbound
 import me.znotchill.otdsocket.protocol.serverbound.SetTickRate
+import me.znotchill.otdsocket.protocol.serverbound.GetDevices
 import me.znotchill.otdsocket.protocol.serverbound.ServerBoundMessage
 class ServerBoundEvents {
     var setTickRate: ((SetTickRate) -> Unit)? = null
+    var getDevices: ((GetDevices) -> Unit)? = null
     fun dispatch(message: ServerBoundMessage) {
         when (message) {
             is SetTickRate -> setTickRate?.invoke(message)
+            is GetDevices -> getDevices?.invoke(message)
         }
     }
 }

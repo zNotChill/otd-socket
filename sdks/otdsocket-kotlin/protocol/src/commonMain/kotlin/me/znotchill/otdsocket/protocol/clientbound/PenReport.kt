@@ -5,10 +5,11 @@
 package me.znotchill.otdsocket.protocol.clientbound
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerialName
+
 @Serializable
 @SerialName("penReport")
 data class PenReport(
-   val x: Double,
+    val x: Double,
     val y: Double,
     val pressure: Double,
     val inRange: Boolean,

@@ -6,4 +6,5 @@ using System.Text.Json.Serialization;
 namespace OTDSocket.Protocol.ClientBound;
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
 [JsonDerivedType(typeof(PenReport), "penReport")]
+[JsonDerivedType(typeof(DeviceList), "deviceList")]
 public abstract record ClientBoundMessage;

@@ -2,11 +2,11 @@
 // All protocol related things such as event schemas,
 // server/client interfaces, and dispatchers are all
 // generated and should not be edited.
-using OTDSocket.Protocol.ClientBound;
-namespace OTDSocket.Protocol;
+namespace OTDSocket.Protocol.ClientBound;
 public sealed class ClientBoundEvents
 {
     public event Action<PenReport> PenReport;
+    public event Action<DeviceList> DeviceList;
 
     public void Dispatch(ClientBoundMessage message)
     {
@@ -14,6 +14,9 @@ public sealed class ClientBoundEvents
         {
             case PenReport value:
                 PenReport?.Invoke(value);
+                break;
+            case DeviceList value:
+                DeviceList?.Invoke(value);
                 break;
         }
     }

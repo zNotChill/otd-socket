@@ -15,8 +15,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
-import me.znotchill.otdsocket.protocol.ClientBoundEvents
+import me.znotchill.otdsocket.protocol.clientbound.ClientBoundEvents
 import me.znotchill.otdsocket.protocol.clientbound.ClientBoundMessage
 import me.znotchill.otdsocket.protocol.serverbound.ServerBoundMessage
 import me.znotchill.otdsocket.protocol.serverbound.SetTickRate

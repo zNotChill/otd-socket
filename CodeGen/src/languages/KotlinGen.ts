@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { dirToPascalCase, getComment, MessageDirection, opposite, toPascalCase, type LanguageGenerator, type MessageSchema } from "../Language";
+import { catToPascalCase as catToPascalCase, getComment, MessageDirection, opposite, SchemaCategory, toPascalCase, type LanguageGenerator, type MessageSchema, type SchemaType } from "../Language";
 import { mkdir } from "node:fs/promises";
 
 export class KotlinGen implements LanguageGenerator {
@@ -7,112 +7,134 @@ export class KotlinGen implements LanguageGenerator {
     package = "me.znotchill.otdsocket.protocol"
     commentChar = "//"
 
-    directionImport(direction: MessageDirection): string {
-        if (direction == MessageDirection.SERVERBOUND)
+    categoryImport(category: SchemaCategory): string | null {
+        if (category == SchemaCategory.SERVERBOUND)
             return "ServerBoundMessage"
+        if (category == SchemaCategory.COMMON)
+            return null
         return "ClientBoundMessage"
     }
-    directionFolder(direction: MessageDirection): string {
-        if (direction == MessageDirection.SERVERBOUND)
+    categoryFolder(category: SchemaCategory): string {
+        if (category == SchemaCategory.SERVERBOUND)
             return "serverbound"
-        return "clientbound"
+        if (category == SchemaCategory.CLIENTBOUND)
+            return "clientbound"
+        return "common"
     }
-
-    schema(schema: MessageSchema): string {
+    schema(schema: MessageSchema, imports: MessageSchema[]): string {
         const name = toPascalCase(schema.name);
 
         const fields = Object.entries(schema.fields)
             .map(([name, type]) => `val ${name}: ${this.mapType(type)}`)
             .join(",\n    ");
 
-        const directionImport = this.directionImport(schema.direction);
+        const directionImport = this.categoryImport(schema.category);
+
+        const isEmpty = Object.keys(schema.fields).length === 0;
+        const declaration = isEmpty ? "data object" : "data class";
+        const inheritance = (directionImport ? ` : ${directionImport}` : "")
+
         return [
-            `package ${this.package}.${schema.direction}`,
+            `package ${this.package}.${this.categoryFolder(schema.category)}`,
             `import kotlinx.serialization.Serializable`,
             `import kotlinx.serialization.SerialName`,
+            imports.map((iSchema) =>
+                `import ${this.package}.${iSchema.category}.${toPascalCase(iSchema.name)}`
+            ),
             `@Serializable`,
             `@SerialName("${schema.name}")`,
-            `data class ${name}(`,
-            `   ${fields}`,
-            `) : ${directionImport}`
+            isEmpty
+                ? `${declaration} ${name}${inheritance}`
+                : `${declaration} ${name}(\n    ${fields}\n)${inheritance}`,
         ].join("\n");
     }
 
-    events(direction: MessageDirection, schemas: MessageSchema[]): [string, string] {
-        let className = dirToPascalCase(direction) + "Events";
+    events(category: SchemaCategory, schemas: MessageSchema[]): [string, string] {
+        let className = catToPascalCase(category) + "Events";
         
         const schemaImports = schemas.map((schema) => {
-            return `import ${this.package}.${schema.direction}.${toPascalCase(schema.name)}`;
+            return `import ${this.package}.${schema.category}.${toPascalCase(schema.name)}`;
         });
 
         return [[
-            `package ${this.package}`,
+            `package ${this.package}.${this.categoryFolder(category)}`,
             schemaImports.join("\n"),
-            `import ${this.package}.${direction}.${dirToPascalCase(direction)}Message`,
+            `import ${this.package}.${category}.${catToPascalCase(category)}Message`,
             `class ${className} {`,
-            schemas.map((schema) => {
-                return `    var ${schema.name}: ((${toPascalCase(schema.name)}) -> Unit)? = null`
-            }),
+            schemas.map(schema =>
+                `    var ${schema.name}: ((${toPascalCase(schema.name)}) -> Unit)? = null`
+            ).join("\n"),
 
-            "    " + this.dispatch(direction, schemas),
+            "    " + this.dispatch(category, schemas),
             `}`
         ].join("\n"), className];
     }
 
-    dispatch(direction: MessageDirection, schemas: MessageSchema[]): string {
+    dispatch(category: SchemaCategory, schemas: MessageSchema[]): string {
         return [
-            `fun dispatch(message: ${dirToPascalCase(direction)}Message) {`,
+            `fun dispatch(message: ${catToPascalCase(category)}Message) {`,
             `        when (message) {`,
-            schemas.map((schema) => {
-                return `            is ${toPascalCase(schema.name)} -> ${schema.name}?.invoke(message)`
-            }),
+            schemas.map((schema) => 
+                `            is ${toPascalCase(schema.name)} -> ${schema.name}?.invoke(message)`
+            ).join("\n"),
             `        }`,
             `    }`
         ].join("\n")
     }
 
-    messages(direction: MessageDirection, schemas: MessageSchema[]): string {
+    messages(category: SchemaCategory, schemas: MessageSchema[]): string {
         return [
-            `package ${this.package}.${direction}`,
+            `package ${this.package}.${category}`,
             `import kotlinx.serialization.Serializable`,
             `@Serializable`,
-            `sealed interface ${dirToPascalCase(direction)}Message`
+            `sealed interface ${catToPascalCase(category)}Message`
         ].join("\n")
     }
 
-    mapType(type: string): string {
+    mapType(type: SchemaType): string {
+        if (typeof type !== "string") {
+            if ("array" in type)
+                return `List<${this.mapType(type.array)}>`;
+
+            if ("map" in type)
+                return `Map<String, ${this.mapType(type.map)}>`;
+
+            throw new Error(`Unknown type: ${JSON.stringify(type)}`);
+        }
+
         switch (type) {
             case "number": return "Double";
             case "integer": return "Int";
             case "long": return "Long";
             case "boolean": return "Boolean";
-            default: throw new Error(`Unknown type: ${type}`);
+            case "string": return "String";
+            default: return toPascalCase(type);
         }
     }
 
-    async write(schema: MessageSchema, directory: string) {
+    async write(schema: MessageSchema, directory: string, imports: MessageSchema[]) {
         const name = toPascalCase(schema.name);
 
         await mkdir(directory, { recursive: true });
         await Bun.write(
             join(directory, `${name}.kt`),
-            getComment(this.commentChar) + this.schema(schema)
+            getComment(this.commentChar) + this.schema(schema, imports)
         );
     }
 
-    async writeMessages(direction: MessageDirection, schemas: MessageSchema[], directory: string) {
-        const name = dirToPascalCase(direction) + "Message";
+    async writeMessages(category: SchemaCategory, schemas: MessageSchema[], directory: string) {
+        const name = catToPascalCase(category) + "Message";
 
         await mkdir(directory, { recursive: true });
         await Bun.write(
             join(directory, `${name}.kt`),
-            getComment(this.commentChar) + this.messages(direction, schemas)
+            getComment(this.commentChar) + this.messages(category, schemas)
         );
     }
 
-    async writeEvents(direction: MessageDirection, schemas: MessageSchema[], directory: string) {
+    async writeEvents(category: SchemaCategory, schemas: MessageSchema[], directory: string) {
         await mkdir(directory, { recursive: true });
-        const events = await this.events(direction, schemas);
+        const events = await this.events(category, schemas);
         await Bun.write(
             join(directory, `${events[1]}.kt`),
             getComment(this.commentChar) + events[0]
